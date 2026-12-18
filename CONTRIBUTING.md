@@ -26,14 +26,19 @@ There's no CI configured yet, so please run these locally:
 ```bash
 npm run typecheck
 npm run build
-npm test               # DataController engine (pagination/search/cache/abort)
+npm test               # Node only: DataController, date math, locale data, KeyedLoader
 npm run test:browser   # drives the real UI in Chrome — start `npm run dev` first
 npm run test:a11y      # axe audit, keyboard, focus and screen-reader wiring
+npm run test:date      # <select-lab-date>: axe in every state, APG keyboard, languages, time zones, availability
+npm run test:forms     # every field in a <form>: FormData, reset, <fieldset disabled>, back navigation
 npm run test:compat    # what existing integrations rely on; must keep passing unchanged
 npm run test:icons     # icon values that must never run code
+npm run test:size      # gzip budget of each entry point
 ```
 
-Other browser checks under `tests/` (icon adapters, theming cascade, scroll-dismiss) are fully self-contained — they build their own bundle and load a local fixture from `tests/fixtures/`, so just run them directly, e.g. `node tests/theme-check.mjs`. No dev server needed for these.
+Other browser checks under `tests/` (icon adapters, theming cascade, scroll-dismiss) are fully self-contained — they build their own bundle and load a local fixture from `tests/fixtures/`, so just run them directly, e.g. `node tests/theme-check.mjs`. No dev server needed for these, nor for `test:date` and `test:forms`, which serve their fixtures from memory.
+
+Add user-facing changes to `CHANGELOG.md`.
 
 ## Reporting bugs / proposing ideas
 

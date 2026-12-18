@@ -1,7 +1,7 @@
 {
   "name": "select-lab",
-  "version": "1.0.2",
-  "description": "Framework-agnostic super-select web components (single & multi) with server-side pagination, search, virtualization and data-driven theming.",
+  "version": "1.1.0",
+  "description": "Framework-agnostic web components: super-selects (single & multi) with server-side pagination, search, virtualization and data-driven theming, and a date field with ranges and days available from the server.",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -16,7 +16,11 @@
     "virtual-scroll",
     "angular",
     "vue",
-    "svelte"
+    "svelte",
+    "date",
+    "datepicker",
+    "date-range",
+    "calendar"
   ],
   "files": [
     "dist"
@@ -46,6 +50,14 @@
     "./core": {
       "types": "./dist/core/base-select.d.ts",
       "import": "./dist/core/base-select.js"
+    },
+    "./date": {
+      "types": "./dist/date/select-lab-date.d.ts",
+      "import": "./dist/date/select-lab-date.js"
+    },
+    "./locales/es": {
+      "types": "./dist/locales/es.d.ts",
+      "import": "./dist/locales/es.js"
     }
   },
   "scripts": {
@@ -54,15 +66,30 @@
     "prepublishOnly": "npm run build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/data-controller.test.ts",
+    "test": "node tests/data-controller.test.ts && node tests/date-math.test.ts && node tests/locale.test.ts && node tests/keyed-loader.test.ts",
     "test:browser": "node tests/browser-smoke.mjs",
     "test:a11y": "node tests/a11y-check.mjs",
+    "test:date": "node tests/date-check.mjs",
+    "test:forms": "node tests/form-check.mjs",
     "test:compat": "node tests/compat-check.mjs",
-    "test:icons": "node tests/icon-security-check.mjs"
+    "test:icons": "node tests/icon-security-check.mjs",
+    "test:size": "node tests/size-check.mjs"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.6.13",
     "lit": "^3.2.1"
+  },
+  "peerDependencies": {
+    "@maskito/core": "^5.6.1",
+    "@maskito/kit": "^5.6.1"
+  },
+  "peerDependenciesMeta": {
+    "@maskito/core": {
+      "optional": true
+    },
+    "@maskito/kit": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@maskito/core": "5.6.1",
