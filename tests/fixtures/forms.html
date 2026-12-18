@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>select-lab forms</title>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 24px; background: #fff; color: #18181b; }
+      form > select-lab, form > select-lab-multi, form > select-lab-date, fieldset { display: block; width: 320px; margin-bottom: 12px; }
+    </style>
+    <!-- In the head, so the fields are defined while the page is parsed and its state restored. -->
+    <script src="fields-bundle.js"></script>
+  </head>
+  <body>
+    <form id="form">
+      <label for="client">Client</label>
+      <select-lab id="client" name="client" value-field="id" label-field="name"></select-lab>
+      <label for="preset">Preset</label>
+      <select-lab id="preset" name="preset" value="b" value-field="id" label-field="name"></select-lab>
+      <label for="tags">Tags</label>
+      <select-lab-multi id="tags" name="tags" value-field="id" label-field="name"></select-lab-multi>
+      <label for="needed">Needed</label>
+      <select-lab id="needed" name="needed" required value-field="id" label-field="name"></select-lab>
+      <label for="needed-many">Needed, several</label>
+      <select-lab-multi id="needed-many" name="needed_many" required value-field="id" label-field="name"></select-lab-multi>
+      <label for="due">Due</label>
+      <select-lab-date id="due" name="due" value="2026-03-10"></select-lab-date>
+      <label for="period">Period</label>
+      <select-lab-date id="period" name="period" mode="range"></select-lab-date>
+      <label for="due-required">Due, required</label>
+      <select-lab-date id="due-required" name="due_required" required></select-lab-date>
+      <fieldset id="group">
+        <legend>Group</legend>
+        <label for="in-group">Select in the group</label>
+        <select-lab id="in-group" name="in_group" value-field="id" label-field="name"></select-lab>
+        <label for="date-in-group">Date in the group</label>
+        <select-lab-date id="date-in-group" name="date_in_group" value="2026-05-01"></select-lab-date>
+      </fieldset>
+      <button type="reset" id="reset-button">Reset</button>
+    </form>
+    <script>
+      const items = [{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }, { id: 'c', name: 'Gamma' }];
+      for (const el of document.querySelectorAll('select-lab, select-lab-multi')) el.items = items;
+    </script>
+  </body>
+</html>

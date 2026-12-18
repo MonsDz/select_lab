@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>select-lab date</title>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 24px; background: #fff; color: #18181b; }
+      main > div { margin-bottom: 16px; width: 320px; }
+      dialog { width: 380px; }
+    </style>
+    <!-- In the head, so the fields are defined while the page is parsed. -->
+    <script src="fields-bundle.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Date</h1>
+      <div>
+        <label for="due">Due date</label>
+        <select-lab-date id="due" name="due" described-by="due-hint"></select-lab-date>
+        <p id="due-hint">When the task is due</p>
+      </div>
+      <div>
+        <select-lab-date id="named" label="Named explicitly"></select-lab-date>
+      </div>
+      <div>
+        <label for="period">Period</label>
+        <select-lab-date id="period" name="period" mode="range"></select-lab-date>
+      </div>
+      <div>
+        <label for="limited">Limited</label>
+        <select-lab-date id="limited" name="limited" min="2026-03-05" max="2026-04-20" value="2026-03-10" required invalid></select-lab-date>
+      </div>
+      <div id="wrap-mx" lang="es-MX">
+        <label for="mx">Fecha de cierre</label>
+        <select-lab-date id="mx"></select-lab-date>
+        <label for="us">Date in English</label>
+        <select-lab-date id="us" locale="en-US"></select-lab-date>
+      </div>
+      <div lang="es-ES">
+        <label for="es">Fecha en España</label>
+        <select-lab-date id="es"></select-lab-date>
+      </div>
+      <div>
+        <label for="z-mx">Mexico City</label>
+        <select-lab-date id="z-mx" time-zone="America/Mexico_City"></select-lab-date>
+        <label for="z-cj">Ciudad Juárez</label>
+        <select-lab-date id="z-cj" time-zone="America/Ciudad_Juarez"></select-lab-date>
+        <label for="z-md">Madrid</label>
+        <select-lab-date id="z-md" time-zone="Europe/Madrid"></select-lab-date>
+        <label for="z-bad">Unknown zone</label>
+        <select-lab-date id="z-bad" time-zone="Not/A_Zone"></select-lab-date>
+      </div>
+      <div>
+        <label for="slots">Available days</label>
+        <select-lab-date id="slots" name="slots"></select-lab-date>
+      </div>
+      <div>
+        <label for="locked">Locked</label>
+        <select-lab-date id="locked" value="2026-03-02" disabled></select-lab-date>
+        <label for="fixed">Read only</label>
+        <select-lab-date id="fixed" value="2026-03-03" readonly></select-lab-date>
+      </div>
+      <div>
+        <label for="booking">Booking day</label>
+        <select-lab-date id="booking" name="booking" inline></select-lab-date>
+      </div>
+      <button type="button" id="after">After</button>
+    </main>
+
+    <dialog id="dialog">
+      <label for="in-dialog">Inside a dialog</label>
+      <select-lab-date id="in-dialog"></select-lab-date>
+    </dialog>
+  </body>
+</html>
