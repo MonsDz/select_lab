@@ -81,7 +81,9 @@ try {
   ok(row.glyph === 'business' && row.color === 'rgb(239, 68, 68)', 'icon-field and icon-color-field render');
   ok(/Material Symbols/.test(row.font), 'icon-font-family applies');
   await root('clients', (r) => { const list = r.querySelector('.listbox'); list.scrollTop = list.scrollHeight; });
-  await wait(100);
+  // The scroll event comes with the next frame, which headless Chrome can take 100-330 ms to draw:
+  // wait for the request instead of a fixed time. If it never comes, the check below fails as before.
+  await page.waitForFunction(() => window.requests.length >= 2, { timeout: 3000 }).catch(() => {});
   ok((await page.evaluate(() => window.requests.length)) >= 2 && (await page.evaluate(() => window.requests[1].offset)) === 7, 'scrolling asks for the next page by offset');
 
   // Search resets to the first page
