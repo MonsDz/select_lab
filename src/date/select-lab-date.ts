@@ -166,7 +166,7 @@ export class SelectLabDate extends FormElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // the mask is let go on disconnect; an update builds it again
+    // the mask and the loads in flight are let go on disconnect; an update starts them again
     if (this.hasUpdated) this.requestUpdate();
   }
 
@@ -174,6 +174,7 @@ export class SelectLabDate extends FormElement {
     super.disconnectedCallback();
     this.mask?.destroy();
     this.mask = this.maskedInput = undefined;
+    this.loader.keep([]);
   }
 
   private get t(): DateTexts {

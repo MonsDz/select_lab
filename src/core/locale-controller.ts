@@ -32,7 +32,7 @@ export const numberFormat = (locale: string, options: Intl.NumberFormatOptions =
 // Every other region starts on Monday.
 const SUNDAY =
   'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW';
-const SATURDAY = 'AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY';
+const SATURDAY = 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY';
 
 /** 0 is Sunday and 1 Monday, as in Date.getDay(). */
 export function firstDayForRegion(region?: string): number {

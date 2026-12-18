@@ -54,7 +54,8 @@ export class PopupController implements ReactiveController {
 
   hostUpdate() {
     // Closing removes whatever has focus inside the panel; it would otherwise fall to <body>.
-    if (this.wasOpen && !this.host.open && this.host.shadowRoot?.activeElement) this.restoreFocus = true;
+    // Focus elsewhere in the field (the date's box) stays where it is.
+    if (this.wasOpen && !this.host.open && this.opts.panel()?.contains(this.host.shadowRoot?.activeElement ?? null)) this.restoreFocus = true;
   }
 
   hostUpdated() {
