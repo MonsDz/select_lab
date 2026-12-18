@@ -102,6 +102,10 @@ export class SelectLabBase extends FormElement {
   @state() private _selected: SelectItem[] = [];
   @state() private resolving = false;
   private resolveRun = 0;
+  /** The user chose or removed a value since the field started or was reset. Until then an empty
+   *  `required` select stays valid, as in 1.0: invalid from the start would change pages that use
+   *  it today (`:invalid` styles at load, a native submit that is now blocked). */
+  private touched = false;
 
   private data: DataController;
   private virtual: VirtualListController;
@@ -132,9 +136,11 @@ export class SelectLabBase extends FormElement {
     return this.placeholder;
   }
 
-  /** `form.reset()`: back to the `value` attribute, or empty. */
+  /** `form.reset()`: back to the `value` attribute, or empty, and untouched. */
   protected resetValue() {
+    this.touched = false;
     this.value = this.multiple ? [] : this.getAttribute('value');
+    this.updateFormValue(); // also when the value was already that one
   }
 
   protected restoreValue(state: string) {
@@ -402,6 +408,7 @@ export class SelectLabBase extends FormElement {
   }
 
   private commit() {
+    this.touched = true;
     this.updateFormValue();
     this.emitChange();
     this.requestUpdate();
@@ -430,7 +437,7 @@ export class SelectLabBase extends FormElement {
     const empty = this.multiple
       ? !Array.isArray(this.value) || this.value.length === 0
       : this.value == null;
-    if (this.required && empty && !this.isDisabled) {
+    if (this.required && empty && this.touched && !this.isDisabled) {
       this.internals.setValidity(
         { valueMissing: true },
         this.t.required,
