@@ -1,5 +1,9 @@
 import { css } from 'lit';
 
+/**
+ * The box and the calendar. Borders use longhands, as in the select (see styles.ts). The day
+ * grid keeps room for six weeks whatever the month, so nothing jumps while paging.
+ */
 export const dateStyles = css`
   :host {
     display: inline-block;
@@ -20,7 +24,6 @@ export const dateStyles = css`
     box-sizing: border-box;
   }
 
-  /* ---- the box ---- */
   .control {
     display: flex;
     align-items: center;
@@ -28,7 +31,6 @@ export const dateStyles = css`
     min-height: var(--sl-control-min-height);
     padding: 0 4px 0 10px;
     background: var(--sl-control-bg);
-    /* longhands: see the select's control */
     border-width: 1px;
     border-style: solid;
     border-color: var(--sl-control-border);
@@ -93,7 +95,6 @@ export const dateStyles = css`
     background: var(--sl-day-hover-bg);
   }
 
-  /* ---- the calendar ---- */
   .calendar {
     position: fixed;
     z-index: 2147483000;
@@ -156,7 +157,6 @@ export const dateStyles = css`
     text-overflow: ellipsis;
   }
   .days {
-    /* room for six weeks whatever the month, so nothing jumps while paging */
     min-height: calc(28px + 6 * var(--sl-day-size));
   }
   .grid {

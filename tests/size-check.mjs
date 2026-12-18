@@ -19,8 +19,8 @@ const coreFile = (file) => CORE.some((name) => file === path.join(root, 'src/cor
 // Budgets in KB, gzip (plan 027, section 5). Entries not built yet are skipped.
 const BUDGETS = [
   { name: 'core (shared)', core: true, budget: 5 },
-  { name: '/single', entry: 'src/single/select-lab.ts', withCore: true, budget: 10.9, note: 'the select as it ships, core included; 10.4 before 1.1' },
-  { name: '/multi', entry: 'src/multi/select-lab-multi.ts', withCore: true, budget: 10.9 },
+  { name: '/single', entry: 'src/single/select-lab.ts', withCore: true, budget: 10.5, note: 'the select as it ships, core included; 10.36 in 1.0.2' },
+  { name: '/multi', entry: 'src/multi/select-lab-multi.ts', withCore: true, budget: 10.5, note: '10.38 in 1.0.2' },
   { name: '/date', entry: 'src/date/select-lab-date.ts', budget: 12 },
   { name: '/time', entry: 'src/time/select-lab-time.ts', budget: 6 },
   { name: '/number', entry: 'src/number/select-lab-number.ts', budget: 4 },
@@ -34,7 +34,8 @@ const coreAsExternal = {
   setup(build) {
     build.onResolve({ filter: /^\.\.?\// }, (args) => {
       const file = path.resolve(args.resolveDir, args.path.endsWith('.ts') ? args.path : `${args.path}.ts`);
-      return coreFile(file) ? { path: file, external: true } : undefined;
+      // the import keeps its relative path, so the size does not depend on where the repo lives
+      return coreFile(file) ? { path: args.path, external: true } : undefined;
     });
   },
 };

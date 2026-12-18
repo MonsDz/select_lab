@@ -8,7 +8,7 @@ import { FormElement } from '../core/form-element';
 import { PopupController } from '../core/popup-controller';
 import { LocaleController, dateFormat, datePattern, firstDayOfWeek } from '../core/locale-controller';
 import { KeyedLoader } from '../core/keyed-loader';
-import { themeStyles } from '../core/theme';
+import { fieldThemeStyles, themeStyles } from '../core/theme';
 import {
   addDays,
   addMonths,
@@ -58,7 +58,7 @@ const calendarIcon = html`<svg viewBox="0 0 24 24" width="18" height="18" fill="
  * from the server, one month at a time, cancelled, cached and retried like the select's pages.
  */
 export class SelectLabDate extends FormElement {
-  static styles = [themeStyles, dateStyles];
+  static styles = [themeStyles, fieldThemeStyles(), dateStyles];
 
   /** `single`, or `range`: then the value is an ISO 8601 interval, `start/end`. */
   @property({ reflect: true }) mode: 'single' | 'range' = 'single';

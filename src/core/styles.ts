@@ -4,6 +4,20 @@ import { themeStyles } from './theme';
 /**
  * Every color and size is a CSS custom property (see theme.ts), and every structural
  * node exposes a `part`, so consumers theme the select without `!important`.
+ *
+ * Notes on the rules, kept here because comments inside the CSS would ship to every page:
+ * - Borders use longhands, not the `border` shorthand: a shorthand that references a var()
+ *   can fail to re-resolve when the custom property changes through an ancestor selector
+ *   outside the shadow tree (toggling a `.dark` class on <html>); longhands recompute.
+ * - The accent border shows while the list is open or focused, and also once a value is set
+ *   (a "filled field"). A filled field already wears that ring, so keyboard focus gets its
+ *   own outline.
+ * - `.icon-glyph` is an emoji, a ligature icon font or a unicode glyph. `--sl-icon-font-family`
+ *   reaches into the shadow DOM because @font-face is global; unset, it inherits, so emoji
+ *   render as they are.
+ * - `.icon-html` is raw markup (inline SVG, <i class="fa…">, <ion-icon>). It inherits the
+ *   color, so SVGs with fill="currentColor" take --sl-icon-color or the item's color.
+ * - Loading another page floats over the list, so the rows do not jump.
  */
 export const baseStyles = [
   themeStyles,
@@ -26,7 +40,6 @@ export const baseStyles = [
       box-sizing: border-box;
     }
 
-    /* ---- control ---- */
     .control {
       display: flex;
       align-items: center;
@@ -34,9 +47,6 @@ export const baseStyles = [
       min-height: var(--sl-control-min-height);
       padding: 4px 10px;
       background: var(--sl-control-bg);
-      /* longhand, not the border shorthand: shorthands referencing a var() can fail to
-         re-resolve when the custom property changes via an ancestor selector outside the
-         shadow tree (e.g. toggling a .dark class on <html>) — longhand recomputes reliably. */
       border-width: 1px;
       border-style: solid;
       border-color: var(--sl-control-border);
@@ -48,8 +58,6 @@ export const baseStyles = [
     .control:hover {
       border-color: var(--sl-control-border-hover);
     }
-    /* Accent border: while open/focused, AND persistently once a value is set
-       (a "filled field" affordance) — not just during interaction. */
     .control.has-value {
       border-color: var(--sl-filled-border, var(--sl-accent));
       box-shadow: var(--sl-filled-shadow, 0 0 0 3px var(--sl-focus-ring));
@@ -59,7 +67,6 @@ export const baseStyles = [
       border-color: var(--sl-accent);
       box-shadow: 0 0 0 3px var(--sl-focus-ring);
     }
-    /* A filled field already wears the ring above, so keyboard focus needs its own mark. */
     .control:focus-visible {
       outline: var(--sl-focus-outline, 2px solid var(--sl-accent));
       outline-offset: 2px;
@@ -101,7 +108,6 @@ export const baseStyles = [
       transform: rotate(-135deg) translate(-2px, -2px);
     }
 
-    /* ---- chips (multi) ---- */
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -139,7 +145,6 @@ export const baseStyles = [
       background: rgba(0, 0, 0, 0.08);
     }
 
-    /* ---- panel ---- */
     .panel {
       position: fixed;
       z-index: 2147483000;
@@ -190,7 +195,6 @@ export const baseStyles = [
       width: 100%;
     }
 
-    /* ---- option ---- */
     .option {
       position: absolute;
       left: 0;
@@ -235,9 +239,6 @@ export const baseStyles = [
       flex: none;
       color: var(--sl-icon-color);
     }
-    /* Emoji / ligature icon-font / unicode glyph. Set --sl-icon-font-family to use a
-       web icon font (Material Symbols, etc.) — the @font-face is global so it reaches
-       into the shadow DOM; unset, it inherits normally so emoji render as-is. */
     .icon-glyph {
       font-family: var(--sl-icon-font-family);
       font-weight: var(--sl-icon-font-weight, normal);
@@ -255,8 +256,6 @@ export const baseStyles = [
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
-    /* Raw markup: inline SVG, <i class="fa…">, <ion-icon>, etc. Inherits color so
-       SVGs using fill="currentColor" pick up --sl-icon-color / per-item color. */
     .icon-html {
       display: inline-flex;
       align-items: center;
@@ -282,7 +281,6 @@ export const baseStyles = [
       border-radius: 4px;
     }
 
-    /* ---- status rows ---- */
     .status-region {
       position: relative;
     }
@@ -292,7 +290,6 @@ export const baseStyles = [
       color: var(--sl-muted);
       text-align: center;
     }
-    /* Loading another page floats over the list, so the rows don't jump. */
     .status.is-floating {
       position: absolute;
       left: 0;
