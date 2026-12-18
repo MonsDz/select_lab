@@ -1,4 +1,4 @@
-import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
@@ -8,8 +8,8 @@ import { get, looksLikeUrl } from './utils';
 import { isSafeIconMarkup } from './safe-icon';
 import { DataController } from './data-controller';
 import { VirtualListController } from './virtual-list-controller';
-import { PositioningController } from './positioning-controller';
-import { DismissController } from './dismiss-controller';
+import { PopupController } from './popup-controller';
+import { FormElement } from './form-element';
 import type { DataSource, SelectItem, SelectLabTexts, LoadParams } from './types';
 
 type Renderer = (item: SelectItem) => TemplateResult | string;
@@ -30,9 +30,8 @@ const DEFAULT_TEXTS: SelectLabTexts = {
  * Shared engine for the select family. `<select-lab>` (single) and
  * `<select-lab-multi>` (multiple) extend this and only flip `multiple`.
  */
-export class SelectLabBase extends LitElement {
+export class SelectLabBase extends FormElement {
   static styles = baseStyles;
-  static formAssociated = true;
 
   // ---- data source ----
   @property({ attribute: false }) dataSource?: DataSource;
@@ -80,16 +79,8 @@ export class SelectLabBase extends LitElement {
   @property({ type: String, attribute: 'search-placeholder' }) searchPlaceholder = 'Search…';
   /** Translations for the built-in texts. Slots still win over these. */
   @property({ attribute: false }) texts?: Partial<SelectLabTexts>;
-  /** Accessible name. Falls back to an associated <label>, then to the placeholder. */
-  @property({ type: String }) label?: string;
-  /** Space-separated ids of elements, next to this one, that describe it (a hint or an error). */
-  @property({ type: String, attribute: 'described-by' }) describedBy?: string;
 
-  // ---- form / state ----
-  @property({ type: Boolean, reflect: true }) disabled = false;
-  @property({ type: Boolean, reflect: true }) required = false;
-  @property({ type: Boolean, reflect: true }) invalid = false;
-  @property({ type: String, reflect: true }) name?: string;
+  // ---- form / state (name, disabled, required, invalid, label and described-by come from FormElement) ----
   @property({ attribute: false }) value: any = null;
   @property({ type: Boolean, reflect: true }) open = false;
 
@@ -111,43 +102,54 @@ export class SelectLabBase extends LitElement {
   @state() private _selected: SelectItem[] = [];
   @state() private resolving = false;
   private resolveRun = 0;
-  private restoreFocus = false;
+  /** The user chose or removed a value since the field started or was reset. Until then an empty
+   *  `required` select stays valid, as in 1.0: invalid from the start would change pages that use
+   *  it today (`:invalid` styles at load, a native submit that is now blocked). */
+  private touched = false;
 
   private data: DataController;
   private virtual: VirtualListController;
-  private positioning: PositioningController;
-  private dismiss: DismissController;
-  private internals: ElementInternals;
+  private popup: PopupController;
 
   @query('.control') private controlEl!: HTMLElement;
   @query('.panel') private panelEl!: HTMLElement | null;
   @query('.listbox') private listEl!: HTMLElement | null;
   @query('.search') private searchEl!: HTMLInputElement | null;
 
-  /** The last press on the control came from a finger or a pen (see onOpened). */
-  private openedByTouch = false;
-
   constructor() {
     super();
-    this.internals = this.attachInternals();
     this.data = new DataController(this, { pageSize: this.pageSize, debounceMs: this.debounce });
     this.virtual = new VirtualListController(this);
-    this.positioning = new PositioningController(this);
-    this.dismiss = new DismissController(this, {
-      onDismiss: () => this.close(),
-      closeOnScroll: () => this.closeOnScroll, // live read, not a one-time snapshot
+    this.popup = new PopupController(this, {
+      anchor: () => this.controlEl,
+      panel: () => this.panelEl,
+      returnFocus: () => this.controlEl,
+      onOpen: (rendered, byTouch) => (rendered ? this.onRendered(byTouch) : this.onOpened()),
     });
-    this.addEventListener('click', this.onHostClick);
   }
 
-  focus(options?: FocusOptions) {
-    if (!this.disabled) this.controlEl?.focus(options);
+  protected get focusTarget() {
+    return this.controlEl;
   }
 
-  // A <label for> activates the host itself; clicks on the control start inside the shadow root.
-  private onHostClick = (e: Event) => {
-    if (e.composedPath()[0] === this) this.focus();
-  };
+  protected get fallbackName() {
+    return this.placeholder;
+  }
+
+  /** `form.reset()`: back to the `value` attribute, or empty, and untouched. */
+  protected resetValue() {
+    this.touched = false;
+    this.value = this.multiple ? [] : this.getAttribute('value');
+    this.updateFormValue(); // also when the value was already that one
+  }
+
+  protected restoreValue(state: string) {
+    try {
+      this.value = JSON.parse(state);
+    } catch {
+      /* not a state this select wrote */
+    }
+  }
 
   connectedCallback(): void {
     super.connectedCallback();
@@ -183,8 +185,7 @@ export class SelectLabBase extends LitElement {
   };
 
   willUpdate(changed: PropertyValues) {
-    // Closing removes the search box; focus inside it would otherwise fall to <body>.
-    if (changed.has('open') && !this.open && this.shadowRoot?.activeElement) this.restoreFocus = true;
+    if (this.open && this.isDisabled) this.open = false;
     if (changed.has('pageSize') || changed.has('debounce')) {
       this.data.setConfig({ pageSize: this.pageSize, debounceMs: this.debounce });
     }
@@ -205,8 +206,8 @@ export class SelectLabBase extends LitElement {
   }
 
   updated(changed: PropertyValues) {
-    if (changed.has('open')) {
-      this.open ? this.onOpened() : this.onClosed();
+    if (['value', 'name', 'required', 'texts', 'disabled', 'formDisabled'].some((key) => changed.has(key))) {
+      this.updateFormValue();
     }
     // keep the virtual window in sync with whatever is currently scrolled/loaded
     if (this.open && this.listEl) {
@@ -238,12 +239,8 @@ export class SelectLabBase extends LitElement {
 
   // ---- open / close ----
   toggle = () => {
-    if (this.disabled) return;
+    if (this.isDisabled) return;
     this.open = !this.open;
-  };
-
-  private onControlPointerDown = (e: PointerEvent) => {
-    this.openedByTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
   };
 
   close() {
@@ -257,38 +254,15 @@ export class SelectLabBase extends LitElement {
   private onOpened() {
     if (this.data.error) this.retry();
     else this.data.ensureLoaded();
-    this.dismiss.activate();
     this.resetActive();
-    // On a phone, focusing the search raises the keyboard, which covers the list: a finger
-    // opens it without that (the search is one tap away). A mouse or the keyboard still
-    // land in the search.
-    const byTouch = this.openedByTouch;
-    this.openedByTouch = false;
-    this.updateComplete.then(() => {
-      if (this.panelEl && this.controlEl) {
-        this.positioning.maxHeight = 320;
-        // Only a scroll the user asks for closes the list (DismissController); when the page
-        // moves on its own (a phone keyboard, a focus) the panel follows its control instead.
-        this.positioning.followScroll = true;
-        this.positioning.start(this.controlEl, this.panelEl);
-      }
-      // preventScroll: focusing must never move the page under the open list
-      if (this.searchEl && !byTouch) this.searchEl.focus({ preventScroll: true });
-      this.syncVirtual();
-    });
-    this.emit('open');
   }
 
-  private onClosed() {
-    // a finger that closed the list says nothing about how the next open will be
-    this.openedByTouch = false;
-    this.positioning.stop();
-    this.dismiss.deactivate();
-    if (this.restoreFocus) {
-      this.restoreFocus = false;
-      this.controlEl?.focus({ preventScroll: true });
-    }
-    this.emit('close');
+  private onRendered(byTouch: boolean) {
+    // On a phone, focusing the search raises the keyboard, which covers the list: a finger
+    // opens it without that (the search is one tap away). A mouse or the keyboard still
+    // land in the search. preventScroll: focusing must never move the page under the list.
+    if (this.searchEl && !byTouch) this.searchEl.focus({ preventScroll: true });
+    this.syncVirtual();
   }
 
   // ---- data / virtualization glue ----
@@ -401,7 +375,7 @@ export class SelectLabBase extends LitElement {
   }
 
   private onOptionClick(item: SelectItem) {
-    if (this.disabled) return;
+    if (this.isDisabled) return;
     if (this.multiple) {
       this.isSelected(item) ? this.deselect(item) : this.addSelection(item);
       (this.searchEl ?? this.controlEl)?.focus();
@@ -409,8 +383,7 @@ export class SelectLabBase extends LitElement {
       this.value = get(item, this.valueField);
       this._selected = [item];
       this.commit();
-      this.restoreFocus = true;
-      this.close();
+      this.popup.close(true);
     }
   }
 
@@ -435,6 +408,7 @@ export class SelectLabBase extends LitElement {
   }
 
   private commit() {
+    this.touched = true;
     this.updateFormValue();
     this.emitChange();
     this.requestUpdate();
@@ -447,25 +421,23 @@ export class SelectLabBase extends LitElement {
     this.emit('change', detail);
   }
 
-  private emit(type: string, detail?: any) {
-    this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
-  }
-
   // ---- form association ----
   private updateFormValue() {
+    // The state is what the browser hands back to formStateRestoreCallback after a back navigation.
+    const state = JSON.stringify(this.value ?? null);
     if (this.multiple) {
       const fd = new FormData();
       for (const v of Array.isArray(this.value) ? this.value : []) {
         fd.append(this.name ?? '', String(v));
       }
-      this.internals.setFormValue(fd);
+      this.internals.setFormValue(fd, state);
     } else {
-      this.internals.setFormValue(this.value == null ? null : String(this.value));
+      this.internals.setFormValue(this.value == null ? null : String(this.value), state);
     }
     const empty = this.multiple
       ? !Array.isArray(this.value) || this.value.length === 0
       : this.value == null;
-    if (this.required && empty) {
+    if (this.required && empty && this.touched && !this.isDisabled) {
       this.internals.setValidity(
         { valueMissing: true },
         this.t.required,
@@ -524,30 +496,14 @@ export class SelectLabBase extends LitElement {
     return { ...DEFAULT_TEXTS, ...this.texts };
   }
 
-  private get accessibleName(): string {
-    if (this.label) return this.label;
-    const fromLabels = Array.from(this.internals.labels ?? [])
-      .map((label) => label.textContent ?? '')
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return fromLabels || this.placeholder;
-  }
-
   /** The active option, only while it is in the DOM: the list is virtualized. */
   private get activeOptionId() {
     const { start, end } = this.virtual;
     return this.activeIndex >= start && this.activeIndex < end ? `sl-opt-${this.activeIndex}` : nothing;
   }
 
-  // aria-describedby cannot cross the shadow boundary, but element references to an
-  // enclosing scope can. Looked up each time: the host page may replace those elements.
   private syncDescribedBy = () => {
-    const root = this.getRootNode() as Document | ShadowRoot;
-    const elements = (this.describedBy ?? '')
-      .split(/\s+/)
-      .map((id) => (id ? root.getElementById(id) : null))
-      .filter(Boolean);
+    const elements = this.describedByElements();
     for (const el of [this.controlEl, this.searchEl]) {
       if (el) (el as any).ariaDescribedByElements = elements;
     }
@@ -568,10 +524,10 @@ export class SelectLabBase extends LitElement {
         aria-label=${name}
         aria-required=${this.required ? 'true' : nothing}
         aria-invalid=${this.invalid ? 'true' : nothing}
-        aria-disabled=${this.disabled ? 'true' : nothing}
+        aria-disabled=${this.isDisabled ? 'true' : nothing}
         aria-busy=${this.resolving ? 'true' : nothing}
-        tabindex=${this.disabled ? -1 : 0}
-        @pointerdown=${this.onControlPointerDown}
+        tabindex=${this.isDisabled ? -1 : 0}
+        @pointerdown=${this.popup.notePointer}
         @click=${this.toggle}
         @focus=${this.syncDescribedBy}
         @keydown=${this.onKeyDown}
