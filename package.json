@@ -65,6 +65,8 @@
     "lit": "^3.2.1"
   },
   "devDependencies": {
+    "@maskito/core": "5.6.1",
+    "@maskito/kit": "5.6.1",
     "axe-core": "^4.14.0",
     "esbuild": "^0.25.12",
     "puppeteer-core": "^25.3.0",
